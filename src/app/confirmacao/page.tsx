@@ -9,7 +9,7 @@ import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { brl, useStore, type CartLine } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/lib/toast";
-import { criarPedido } from "@/lib/pedidos";
+import { criarPedido, estoqueCobrePedido } from "@/lib/pedidos";
 import type { PedidoItem } from "@/lib/types";
 import { otimizar } from "@/lib/cloudinary";
 
@@ -36,6 +36,7 @@ export default function ConfirmacaoPage() {
 
   const [status, setStatus] = useState<"creating" | "done" | "error">("creating");
   const [pedidoId, setPedidoId] = useState<string | null>(null);
+  const [liberado, setLiberado] = useState(false); // tinha estoque: já pode pagar
   const [numero, setNumero] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<{ items: CartLine[]; subtotal: number; frete: number; endereco: string } | null>(null);
   const started = useRef(false);
@@ -68,7 +69,11 @@ export default function ConfirmacaoPage() {
     }));
     const numeroGerado = gerarNumero();
 
-    criarPedido({
+    let comEstoque = false;
+    estoqueCobrePedido(itens)
+      .then((ok) => {
+        comEstoque = ok;
+        return criarPedido({
       numero: numeroGerado,
       clienteId: cliente.id,
       cliente: cliente.nome,
@@ -77,9 +82,11 @@ export default function ConfirmacaoPage() {
       frete,
       endereco,
       enderecoMudou: checkoutData?.enderecoMudou ?? false,
-    })
+    }, ok ? "aguardando_pagamento" : "em_negociacao");
+      })
       .then((id) => {
         setPedidoId(id);
+        setLiberado(comEstoque);
         setNumero(numeroGerado);
         setSnapshot({ items: capturedItems, subtotal: capturedSubtotal, frete, endereco });
         setStatus("done");
@@ -149,7 +156,7 @@ export default function ConfirmacaoPage() {
             </div>
             <div className="flex-1 min-w-0">
               <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 18, letterSpacing: "-0.02em", color: "#00B20B" }}>Obrigado!</div>
-              <div className="text-sm text-[#999999]">Seu pedido foi registrado. Falta só o pagamento via PIX.</div>
+              <div className="text-sm text-[#999999]">{liberado ? "Seu pedido foi registrado. Falta só o pagamento via PIX." : "Seu pedido foi registrado. A loja vai conferir e liberar o pagamento via PIX."}</div>
             </div>
           </div>
 
@@ -226,12 +233,12 @@ export default function ConfirmacaoPage() {
           <div className="mt-2 flex flex-col gap-3 pb-6">
             <button
               type="button"
-              onClick={() => pedidoId && router.push(`/pagamento?id=${pedidoId}`)}
+              onClick={() => pedidoId && router.push(liberado ? `/pagamento?id=${pedidoId}` : `/pedidos/${pedidoId}`)}
               className="w-full h-14 border-0 rounded-[24px] bg-ne-green text-white cursor-pointer flex items-center justify-center gap-2.5 hover:bg-[#009209] hover:scale-[1.015] transition-all"
               style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16 }}
             >
-              <CreditCard size={19} />
-              <span>Pagar Agora</span>
+              {liberado && <CreditCard size={19} />}
+              <span>{liberado ? "Pagar Agora" : "Acompanhar Pedido"}</span>
             </button>
             <button
               type="button"
@@ -239,7 +246,7 @@ export default function ConfirmacaoPage() {
               className="w-full h-14 border-2 border-[#E5E5E5] rounded-[24px] bg-white text-black cursor-pointer hover:border-ne-green hover:scale-[1.015] transition-all"
               style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16 }}
             >
-              Pagar Depois
+              {liberado ? "Pagar Depois" : "Continuar Comprando"}
             </button>
           </div>
         </div>

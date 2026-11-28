@@ -10,7 +10,7 @@ import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { brl } from "@/lib/store";
 import { usePagamento } from "@/lib/hooks";
 import { subscribePedido } from "@/lib/pedidos";
-import { pedidoTotal } from "@/lib/pedidoHelpers";
+import { pagamentoBloqueado, pedidoTotal } from "@/lib/pedidoHelpers";
 import type { Pedido } from "@/lib/types";
 
 function PagamentoContent() {
@@ -47,6 +47,27 @@ function PagamentoContent() {
           style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 14 }}
         >
           Ver meus pedidos
+        </button>
+      </div>
+    );
+  }
+
+  if (pedido && pagamentoBloqueado(pedido)) {
+    return (
+      <div className="absolute inset-0 bg-white flex flex-col items-center justify-center gap-3 px-8 text-center">
+        <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16, color: "#012418" }}>
+          {pedido.estado === "em_negociacao" ? "A loja está conferindo seu pedido" : "Pedido não está aguardando pagamento"}
+        </div>
+        {pedido.estado === "em_negociacao" && (
+          <div className="text-sm text-[#999999]">O pagamento via PIX é liberado logo depois da conferência.</div>
+        )}
+        <button
+          type="button"
+          onClick={() => router.push(`/pedidos/${pedido.id}`)}
+          className="mt-2 h-11 px-5 border-0 rounded-2xl bg-ne-green text-white cursor-pointer"
+          style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 14 }}
+        >
+          Ver pedido
         </button>
       </div>
     );

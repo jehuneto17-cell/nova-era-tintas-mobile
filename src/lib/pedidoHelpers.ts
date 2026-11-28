@@ -13,9 +13,14 @@ export const STATUS_META: Record<PedidoEstado, { label: string; bg: string; fg: 
 };
 
 export function pedidoTotal(pedido: Pedido): number {
-  return pedido.itens.reduce((s, i) => s + i.preco * i.qtd, 0) + pedido.frete;
+  return pedido.itens.reduce((s, i) => s + i.preco * i.qtd, 0) + pedido.frete - (pedido.desconto ?? 0);
 }
 
 export function pedidoSubtotal(pedido: Pedido): number {
   return pedido.itens.reduce((s, i) => s + i.preco * i.qtd, 0);
+}
+
+/** Pedido ainda não liberado pela loja (ou encerrado): não pode pagar nem mandar comprovante. */
+export function pagamentoBloqueado(p: Pedido): boolean {
+  return p.estado === "em_negociacao" || p.estado === "cancelado" || p.estado === "expirado";
 }

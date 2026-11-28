@@ -205,6 +205,12 @@ export default function PedidoDetalhePage() {
                 <span>Subtotal</span>
                 <span>{brl(subtotal)}</span>
               </div>
+              {(pedido.desconto ?? 0) > 0 && (
+                <div className="flex items-center justify-between text-[13px] font-medium text-[#666]">
+                  <span>Cupom {pedido.cupom}</span>
+                  <span style={{ color: "#00B20B" }}>-{brl(pedido.desconto ?? 0)}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-[13px] font-medium text-[#666]">
                 <span>Frete</span>
                 <span style={{ color: pedido.frete === 0 ? "#00B20B" : "#666" }}>{pedido.frete === 0 ? "Grátis" : brl(pedido.frete)}</span>

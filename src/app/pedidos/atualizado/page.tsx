@@ -100,7 +100,7 @@ function PedidoAtualizadoContent() {
 
   const subtotalAnterior = itensAnteriores.reduce((s, it) => s + it.preco * it.qtd, 0);
   const subtotalAtual = pedidoSubtotal(pedido);
-  const totalAnterior = subtotalAnterior + (edicao.freteAnterior ?? pedido.frete);
+  const totalAnterior = subtotalAnterior + (edicao.freteAnterior ?? pedido.frete) - (pedido.desconto ?? 0);
   const totalAtual = pedidoTotal(pedido);
   const diff = totalAtual - totalAnterior;
 

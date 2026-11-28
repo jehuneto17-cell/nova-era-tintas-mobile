@@ -183,15 +183,14 @@ export default function ProductDetailPage() {
 
   const handleAdd = () => {
     if (!produto || !variacao || !volume || !emEstoque) return;
-    if (!produto.todasCores && !cor) return;
-    const corChave = produto.todasCores ? TODAS_CORES : (cor as string);
-    const specsCor = produto.todasCores ? "Qualquer cor" : `Cor: ${cor}`;
+    if (!cor) return;
     addItem(
       {
         produtoId: produto.id,
-        variacao: chaveDe(corChave, volume),
+        // Tintometria também grava a cor escolhida (no lugar de __todas__): cada cor vira uma linha e a loja sabe o que tingir.
+        variacao: chaveDe(cor, volume),
         title: produto.nome,
-        specs: `${specsCor} | Volume: ${volume}`,
+        specs: `Cor: ${cor} | Volume: ${volume}`,
         price: unitPrice,
         oldPrice,
         shot: produto.nome.split(" ")[0],
@@ -648,11 +647,11 @@ export default function ProductDetailPage() {
         <button
           type="button"
           onClick={handleAdd}
-          disabled={!emEstoque}
+          disabled={!emEstoque || !cor}
           className="flex-1 h-14 rounded-3xl bg-ne-green text-white cursor-pointer flex items-center justify-center gap-2.5 hover:bg-[#009209] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16 }}
         >
-          {emEstoque ? `Adicionar · ${brl(total)}` : "Sem estoque"}
+          {!emEstoque ? "Sem estoque" : !cor ? "Escolha uma cor" : `Adicionar · ${brl(total)}`}
         </button>
       </div>
 
