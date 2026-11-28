@@ -11,12 +11,12 @@ import { otimizar } from "@/lib/cloudinary";
 
 export default function CarrinhoPage() {
   const router = useRouter();
-  const { items, subtotal, setQty, removeItem, resetCart } = useStore();
+  const { items, subtotal, setQty, removeItem, resetCart, retirada, setRetirada } = useStore();
   const frete = useFrete();
 
   const freeShippingMin = frete?.gratis_acima ?? 0;
   const shippingFee = frete?.valor ?? 0;
-  const shipping = freeShippingMin > 0 && subtotal >= freeShippingMin ? 0 : shippingFee;
+  const shipping = retirada || (freeShippingMin > 0 && subtotal >= freeShippingMin) ? 0 : shippingFee;
   const total = subtotal + shipping;
   const missing = Math.max(0, freeShippingMin - subtotal);
 
@@ -52,6 +52,31 @@ export default function CarrinhoPage() {
       {items.length > 0 ? (
         <>
           <div className="ne-scroll absolute inset-0 bg-[#F7F8F7] pt-[92px] pb-[248px]">
+            <div role="tablist" aria-label="Como receber" className="flex gap-2 px-4 pt-3 pb-3">
+              {[
+                { label: "Entrega", on: !retirada, value: false },
+                { label: "Retirar na loja", on: retirada, value: true },
+              ].map((t) => (
+                <button
+                  key={t.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={t.on}
+                  onClick={() => setRetirada(t.value)}
+                  className="h-9 px-4 rounded-full cursor-pointer border transition-colors"
+                  style={{
+                    background: t.on ? "#00B20B" : "#FFFFFF",
+                    borderColor: t.on ? "#00B20B" : "#E5E5E5",
+                    color: t.on ? "#FFFFFF" : "#012418",
+                    fontFamily: "var(--font-archivo)",
+                    fontWeight: 700,
+                    fontSize: 13,
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
             <div className="flex flex-col gap-3 px-4">
               {items.map((line) => (
                 <div key={`${line.produtoId}::${line.variacao}`} className="relative flex gap-3 p-3 bg-white rounded-xl shadow-[0_2px_10px_rgba(1,36,24,.06)]">
@@ -116,7 +141,7 @@ export default function CarrinhoPage() {
               ))}
             </div>
 
-            {freeShippingMin > 0 && (
+            {!retirada && freeShippingMin > 0 && (
               <div className="px-4 pt-4">
                 <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#EAF8EB] border border-[#CDEFCF]">
                   <Truck size={17} color="#00941F" strokeWidth={2} className="flex-none mt-0.5" />

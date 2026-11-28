@@ -19,6 +19,8 @@ type StoreValue = {
   cartCount: number;
   subtotal: number;
   favorites: string[];
+  retirada: boolean; // aba Entrega/Retirar do carrinho
+  setRetirada: (v: boolean) => void;
   addItem: (line: Omit<CartLine, "qty">, qty?: number) => void;
   setQty: (produtoId: string, variacao: string, next: number) => void;
   removeItem: (produtoId: string, variacao: string) => void;
@@ -37,6 +39,7 @@ function lineKey(produtoId: string, variacao: string) {
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartLine[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [retirada, setRetirada] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -80,6 +83,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       cartCount,
       subtotal,
       favorites,
+      retirada,
+      setRetirada,
       addItem: (line, qty = 1) =>
         setItems((prev) => {
           const key = lineKey(line.produtoId, line.variacao);
@@ -111,7 +116,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           prev.includes(produtoId) ? prev.filter((id) => id !== produtoId) : [...prev, produtoId],
         ),
     };
-  }, [items, favorites]);
+  }, [items, favorites, retirada]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

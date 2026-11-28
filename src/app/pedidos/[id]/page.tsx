@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, MoreVertical, MessageCircle, Star } from "lucide-react";
-import { subscribePedido } from "@/lib/pedidos";
+import { subscribePedido, FORMA_PAGAMENTO_LABEL } from "@/lib/pedidos";
 import { pedidoTotal, pedidoSubtotal, STATUS_META } from "@/lib/pedidoHelpers";
 import { brl } from "@/lib/store";
 import { useToast } from "@/lib/toast";
@@ -214,6 +214,13 @@ export default function PedidoDetalhePage() {
               <div className="flex items-center justify-between text-[13px] font-medium text-[#666]">
                 <span>Frete</span>
                 <span style={{ color: pedido.frete === 0 ? "#00B20B" : "#666" }}>{pedido.frete === 0 ? "Grátis" : brl(pedido.frete)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 text-[13px] font-medium text-[#666]">
+                <span>Pagamento</span>
+                <span className="text-right">
+                  {FORMA_PAGAMENTO_LABEL[pedido.pagamento ?? "pix"]}
+                  {pedido.trocoPara ? ` · troco p/ ${brl(pedido.trocoPara)}` : ""}
+                </span>
               </div>
               <div className="flex items-center justify-between mt-1">
                 <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 14, color: "#012418" }}>Total</span>

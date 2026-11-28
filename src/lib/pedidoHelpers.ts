@@ -22,5 +22,13 @@ export function pedidoSubtotal(pedido: Pedido): number {
 
 /** Pedido ainda não liberado pela loja (ou encerrado): não pode pagar nem mandar comprovante. */
 export function pagamentoBloqueado(p: Pedido): boolean {
+  if ((p.pagamento ?? "pix") !== "pix") return true; // paga na entrega/retirada
   return p.estado === "em_negociacao" || p.estado === "cancelado" || p.estado === "expirado";
+}
+
+/** Por que o PIX/comprovante está bloqueado (texto para o cliente). */
+export function motivoBloqueio(p: Pedido): string {
+  if ((p.pagamento ?? "pix") !== "pix") return "Este pedido é pago na entrega ou na retirada, não precisa de PIX.";
+  if (p.estado === "em_negociacao") return "A loja está conferindo seu pedido. O pagamento via PIX é liberado logo depois.";
+  return "Este pedido não está mais aguardando pagamento.";
 }

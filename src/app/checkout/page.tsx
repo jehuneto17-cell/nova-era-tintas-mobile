@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, MapPin, Info } from "lucide-react";
 import { brl, useStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
-import { useFrete } from "@/lib/hooks";
+import { useFrete, useLoja } from "@/lib/hooks";
+import { FORMA_PAGAMENTO_LABEL } from "@/lib/pedidos";
+import type { FormaPagamento } from "@/lib/types";
 import { useToast } from "@/lib/toast";
 import { TabBar } from "@/components/TabBar";
 import { Toast } from "@/components/Toast";
@@ -15,11 +17,15 @@ import { otimizar } from "@/lib/cloudinary";
 export default function CheckoutPage() {
   const router = useRouter();
   const { flash } = useToast();
-  const { items, subtotal } = useStore();
+  const { items, subtotal, retirada } = useStore();
+  const loja = useLoja();
   const { user, cliente, loading: authLoading } = useAuth();
   const frete = useFrete();
 
   const [enderecoIdOverride, setEnderecoIdOverride] = useState<string | null>(null);
+  const [pagamento, setPagamento] = useState<FormaPagamento>("pix");
+  const [troco, setTroco] = useState("");
+  const [observacoes, setObservacoes] = useState("");
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -39,20 +45,36 @@ export default function CheckoutPage() {
 
   const freeShippingMin = frete?.gratis_acima ?? 0;
   const shippingFee = frete?.valor ?? 0;
-  const shipping = freeShippingMin > 0 && subtotal >= freeShippingMin ? 0 : shippingFee;
+  const shipping = retirada || (freeShippingMin > 0 && subtotal >= freeShippingMin) ? 0 : shippingFee;
   const total = subtotal + shipping;
 
   const enderecoSelecionado = cliente?.enderecos.find((e) => e.id === enderecoId) ?? null;
 
+  const enderecoLoja = [loja?.nome, loja?.endereco, loja?.cidade].filter(Boolean).join(", ");
+  const trocoPara = pagamento === "dinheiro" && troco.trim() ? Number(troco.replace(/\./g, "").replace(",", ".")) : undefined;
+  const trocoInvalido = trocoPara !== undefined && (!Number.isFinite(trocoPara) || trocoPara <= total);
+
   const continuar = () => {
-    if (!enderecoSelecionado) {
+    if (!retirada && !enderecoSelecionado) {
       flash("Selecione um endereço para continuar");
+      return;
+    }
+    if (trocoInvalido) {
+      flash(`O troco precisa ser para um valor maior que ${brl(total)}`);
       return;
     }
     try {
       sessionStorage.setItem(
         "net_checkout",
-        JSON.stringify({ endereco: enderecoSelecionado.texto, frete: shipping, enderecoMudou: false })
+        JSON.stringify({
+          endereco: retirada ? `Retirada na loja — ${enderecoLoja}` : enderecoSelecionado!.texto,
+          frete: shipping,
+          enderecoMudou: false,
+          retirada,
+          pagamento,
+          trocoPara,
+          observacoes: observacoes.trim() || undefined,
+        })
       );
     } catch {
       // sessionStorage indisponível — segue mesmo assim, confirmacao usa fallback
@@ -81,6 +103,17 @@ export default function CheckoutPage() {
 
       <div className="ne-scroll absolute inset-0 bg-[#F7F8F7] pt-[92px] pb-[266px]">
         {/* address */}
+        {retirada ? (
+          <div className="px-4">
+            <div className="p-4 bg-white rounded-xl shadow-[0_2px_10px_rgba(1,36,24,.06)]">
+              <div className="flex items-center gap-2 mb-1.5">
+                <MapPin size={16} color="#00B20B" strokeWidth={2.2} />
+                <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 14, color: "#012418" }}>Retirada na loja</span>
+              </div>
+              <div className="text-[12.5px] text-[#666]">{enderecoLoja || "Nova Era Tintas"}</div>
+            </div>
+          </div>
+        ) : (
         <div className="px-4">
           <div className="p-4 bg-white rounded-xl shadow-[0_2px_10px_rgba(1,36,24,.06)]">
             <div className="flex items-center justify-between mb-2.5">
@@ -136,6 +169,51 @@ export default function CheckoutPage() {
           </div>
         </div>
 
+        )}
+
+        {/* pagamento */}
+        <div className="px-4 mt-3">
+          <div className="text-[11.5px] font-semibold uppercase text-[#999999] mb-2" style={{ letterSpacing: "0.06em" }}>
+            {retirada ? "Pagar na retirada" : "Pagar na entrega"}
+          </div>
+          <div className="flex flex-col gap-2">
+            {(["dinheiro", "credito", "debito"] as const).map((f) => (
+              <Opcao key={f} on={pagamento === f} onClick={() => setPagamento(f)} label={FORMA_PAGAMENTO_LABEL[f]} />
+            ))}
+          </div>
+          <div className="text-[11.5px] font-semibold uppercase text-[#999999] mt-3.5 mb-2" style={{ letterSpacing: "0.06em" }}>
+            Pagar agora
+          </div>
+          <Opcao on={pagamento === "pix"} onClick={() => setPagamento("pix")} label="Pix" />
+
+          {pagamento === "dinheiro" && (
+            <label className="block mt-3.5">
+              <span className="block mb-1.5 text-[12.5px] font-semibold text-[#012418]">Troco para quanto? (opcional)</span>
+              <input
+                inputMode="decimal"
+                placeholder="Ex.: 100,00"
+                value={troco}
+                onChange={(e) => setTroco(e.target.value)}
+                className="w-full box-border h-11 px-3.5 rounded-xl border bg-white text-[14px] text-[#012418]"
+                style={{ borderColor: trocoInvalido ? "#E63946" : "#E5E5E5" }}
+              />
+              {trocoInvalido && <span className="block mt-1 text-[12px] text-[#E63946]">O valor precisa ser maior que {brl(total)}.</span>}
+            </label>
+          )}
+
+          <label className="block mt-3.5">
+            <span className="block mb-1.5 text-[12.5px] font-semibold text-[#012418]">Observações (opcional)</span>
+            <textarea
+              rows={3}
+              maxLength={500}
+              placeholder="Alguma observação para o pedido?"
+              value={observacoes}
+              onChange={(e) => setObservacoes(e.target.value)}
+              className="w-full box-border px-3.5 py-2.5 rounded-xl border border-[#E5E5E5] bg-white text-[14px] text-[#012418] resize-y"
+            />
+          </label>
+        </div>
+
         {/* items */}
         <div className="px-4 mt-3">
           <div className="text-[11.5px] font-semibold uppercase text-[#999999] mb-2" style={{ letterSpacing: "0.06em" }}>
@@ -176,7 +254,9 @@ export default function CheckoutPage() {
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#E6F6FA] border border-[#C7E9F1]">
             <Info size={17} color="#0088B7" strokeWidth={2} className="flex-none mt-0.5" />
             <div className="text-[12px] font-medium leading-snug text-[#046485]">
-              Ao continuar, seu pedido será registrado e você poderá pagar via PIX na próxima etapa.
+              {pagamento === "pix"
+                ? "Ao continuar, seu pedido será registrado e você poderá pagar via PIX na próxima etapa."
+                : `Ao continuar, seu pedido será registrado. Você paga ${retirada ? "na retirada" : "na entrega"}.`}
             </div>
           </div>
         </div>
@@ -210,7 +290,7 @@ export default function CheckoutPage() {
           className="w-full h-[52px] rounded-2xl bg-ne-green cursor-pointer flex items-center justify-center gap-2 hover:bg-[#00c40d] active:scale-[.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 15, color: "#fff", border: "none" }}
         >
-          Continuar para Pagamento
+          {pagamento === "pix" ? "Continuar para Pagamento" : "Fazer Pedido"}
         </button>
         <button
           type="button"
@@ -225,5 +305,26 @@ export default function CheckoutPage() {
       <Toast bottom={280} />
       <TabBar />
     </>
+  );
+}
+
+function Opcao({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      onClick={onClick}
+      className="w-full flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer text-left transition-colors"
+      style={{ borderColor: on ? "#00B20B" : "#E5E5E5", background: on ? "#F0F8F5" : "#FFFFFF" }}
+    >
+      <span
+        className="flex-none w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center"
+        style={{ borderColor: on ? "#00B20B" : "#D8DED9" }}
+      >
+        {on && <span className="w-[9px] h-[9px] rounded-full bg-ne-green" />}
+      </span>
+      <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 13, color: "#000" }}>{label}</span>
+    </button>
   );
 }

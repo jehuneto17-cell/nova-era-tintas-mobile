@@ -12,7 +12,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { getProduto } from "./produtos";
-import type { Pedido, PedidoEstado, PedidoItem } from "./types";
+import type { FormaPagamento, Pedido, PedidoEstado, PedidoItem } from "./types";
 
 function toPedido(id: string, data: Record<string, unknown>): Pedido {
   return {
@@ -34,6 +34,10 @@ function toPedido(id: string, data: Record<string, unknown>): Pedido {
     comprovanteEnviadoEm: data.comprovanteEnviadoEm as string | undefined,
     valorComprovante: data.valorComprovante as number | undefined,
     ultimaRecusa: data.ultimaRecusa as Pedido["ultimaRecusa"],
+    pagamento: data.pagamento as FormaPagamento | undefined,
+    trocoPara: data.trocoPara as number | undefined,
+    observacoes: data.observacoes as string | undefined,
+    retirada: data.retirada as boolean | undefined,
   };
 }
 
@@ -77,6 +81,10 @@ export interface NovoPedidoInput {
   frete: number;
   endereco: string;
   enderecoMudou: boolean;
+  pagamento: FormaPagamento;
+  trocoPara?: number;
+  observacoes?: string;
+  retirada: boolean;
 }
 
 /**
@@ -142,4 +150,20 @@ export async function enviarComprovante(
       observacao: "Comprovante enviado",
     }),
   });
+}
+
+export const FORMA_PAGAMENTO_LABEL: Record<FormaPagamento, string> = {
+  pix: "Pix",
+  dinheiro: "Dinheiro",
+  credito: "Cartão de crédito (maquininha)",
+  debito: "Cartão de débito (maquininha)",
+};
+
+/**
+ * Estado com que o pedido nasce. Sem estoque: a loja confere ("em_negociacao").
+ * Com estoque: Pix vai para o pagamento; dinheiro/cartão (paga na entrega/retirada) já vai para separação.
+ */
+export function estadoInicial(comEstoque: boolean, pagamento: FormaPagamento): PedidoEstado {
+  if (!comEstoque) return "em_negociacao";
+  return pagamento === "pix" ? "aguardando_pagamento" : "separacao";
 }

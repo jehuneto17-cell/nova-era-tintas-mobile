@@ -10,7 +10,7 @@ import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { brl } from "@/lib/store";
 import { usePagamento } from "@/lib/hooks";
 import { subscribePedido } from "@/lib/pedidos";
-import { pagamentoBloqueado, pedidoTotal } from "@/lib/pedidoHelpers";
+import { motivoBloqueio, pagamentoBloqueado, pedidoTotal } from "@/lib/pedidoHelpers";
 import type { Pedido } from "@/lib/types";
 
 function PagamentoContent() {
@@ -56,11 +56,8 @@ function PagamentoContent() {
     return (
       <div className="absolute inset-0 bg-white flex flex-col items-center justify-center gap-3 px-8 text-center">
         <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16, color: "#012418" }}>
-          {pedido.estado === "em_negociacao" ? "A loja está conferindo seu pedido" : "Pedido não está aguardando pagamento"}
+          {motivoBloqueio(pedido)}
         </div>
-        {pedido.estado === "em_negociacao" && (
-          <div className="text-sm text-[#999999]">O pagamento via PIX é liberado logo depois da conferência.</div>
-        )}
         <button
           type="button"
           onClick={() => router.push(`/pedidos/${pedido.id}`)}

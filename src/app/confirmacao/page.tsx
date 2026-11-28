@@ -9,11 +9,19 @@ import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { brl, useStore, type CartLine } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/lib/toast";
-import { criarPedido, estoqueCobrePedido } from "@/lib/pedidos";
-import type { PedidoItem } from "@/lib/types";
+import { criarPedido, estadoInicial, estoqueCobrePedido } from "@/lib/pedidos";
+import type { FormaPagamento, PedidoEstado, PedidoItem } from "@/lib/types";
 import { otimizar } from "@/lib/cloudinary";
 
-type CheckoutData = { endereco: string; frete: number; enderecoMudou: boolean };
+type CheckoutData = {
+  endereco: string;
+  frete: number;
+  enderecoMudou: boolean;
+  retirada?: boolean;
+  pagamento?: FormaPagamento;
+  trocoPara?: number;
+  observacoes?: string;
+};
 
 function gerarNumero() {
   return "#" + Math.floor(100000 + Math.random() * 900000);
@@ -36,7 +44,9 @@ export default function ConfirmacaoPage() {
 
   const [status, setStatus] = useState<"creating" | "done" | "error">("creating");
   const [pedidoId, setPedidoId] = useState<string | null>(null);
-  const [liberado, setLiberado] = useState(false); // tinha estoque: já pode pagar
+  const [estadoCriado, setEstadoCriado] = useState<PedidoEstado | null>(null);
+  const liberado = estadoCriado === "aguardando_pagamento"; // Pix com estoque: já pode pagar
+  const pagaNaEntrega = estadoCriado === "separacao";
   const [numero, setNumero] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<{ items: CartLine[]; subtotal: number; frete: number; endereco: string } | null>(null);
   const started = useRef(false);
@@ -69,10 +79,11 @@ export default function ConfirmacaoPage() {
     }));
     const numeroGerado = gerarNumero();
 
-    let comEstoque = false;
+    const pagamento = checkoutData?.pagamento ?? "pix";
+    let estado: PedidoEstado = "em_negociacao";
     estoqueCobrePedido(itens)
       .then((ok) => {
-        comEstoque = ok;
+        estado = estadoInicial(ok, pagamento);
         return criarPedido({
       numero: numeroGerado,
       clienteId: cliente.id,
@@ -82,11 +93,15 @@ export default function ConfirmacaoPage() {
       frete,
       endereco,
       enderecoMudou: checkoutData?.enderecoMudou ?? false,
-    }, ok ? "aguardando_pagamento" : "em_negociacao");
+      retirada: checkoutData?.retirada ?? false,
+      pagamento,
+      ...(checkoutData?.trocoPara ? { trocoPara: checkoutData.trocoPara } : {}),
+      ...(checkoutData?.observacoes ? { observacoes: checkoutData.observacoes } : {}),
+    }, estado);
       })
       .then((id) => {
         setPedidoId(id);
-        setLiberado(comEstoque);
+        setEstadoCriado(estado);
         setNumero(numeroGerado);
         setSnapshot({ items: capturedItems, subtotal: capturedSubtotal, frete, endereco });
         setStatus("done");
@@ -156,7 +171,11 @@ export default function ConfirmacaoPage() {
             </div>
             <div className="flex-1 min-w-0">
               <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 18, letterSpacing: "-0.02em", color: "#00B20B" }}>Obrigado!</div>
-              <div className="text-sm text-[#999999]">{liberado ? "Seu pedido foi registrado. Falta só o pagamento via PIX." : "Seu pedido foi registrado. A loja vai conferir e liberar o pagamento via PIX."}</div>
+              <div className="text-sm text-[#999999]">{liberado
+                  ? "Seu pedido foi registrado. Falta só o pagamento via PIX."
+                  : pagaNaEntrega
+                    ? "Seu pedido já está em separação. Você paga na entrega ou na retirada."
+                    : "Seu pedido foi registrado. A loja vai conferir e responder em breve."}</div>
             </div>
           </div>
 
