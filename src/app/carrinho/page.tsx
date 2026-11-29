@@ -8,6 +8,7 @@ import { TabBar } from "@/components/TabBar";
 import { Toast } from "@/components/Toast";
 import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { otimizar } from "@/lib/cloudinary";
+import { rotuloVariacao } from "@/lib/utils";
 
 export default function CarrinhoPage() {
   const router = useRouter();
@@ -109,7 +110,7 @@ export default function CarrinhoPage() {
                         <X size={13} color="#E63946" strokeWidth={2.4} />
                       </button>
                     </div>
-                    <div className="text-[11px] font-medium text-[#999999]">{line.specs}</div>
+                    <div className="text-[11px] font-medium text-[#999999]">{rotuloVariacao(line.variacao)}</div>
 
                     <div className="mt-auto flex items-end justify-between gap-2">
                       <div>

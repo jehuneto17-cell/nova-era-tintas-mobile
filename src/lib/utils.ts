@@ -51,3 +51,11 @@ export function maskCep(raw: string) {
 export function stripHtml(html: string) {
   return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
+
+/** Texto da variação para o cliente: "Cor|Volume" vira "Cor: X | Volume: Y"; produto tipo item mostra só a opção. */
+export function rotuloVariacao(chave: string) {
+  const [cor, volume = ""] = chave.split("|");
+  if (cor === "__item__") return volume;
+  if (cor === "__todas__") return `Qualquer cor | Volume: ${volume}`;
+  return `Cor: ${cor} | Volume: ${volume}`;
+}

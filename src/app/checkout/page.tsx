@@ -6,13 +6,14 @@ import { ChevronLeft, MapPin, Info } from "lucide-react";
 import { brl, useStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { useFrete, useLoja } from "@/lib/hooks";
-import { FORMA_PAGAMENTO_LABEL } from "@/lib/pedidos";
+import { FORMA_PAGAMENTO_LABEL, estoqueCobrePedido } from "@/lib/pedidos";
 import type { FormaPagamento } from "@/lib/types";
 import { useToast } from "@/lib/toast";
 import { TabBar } from "@/components/TabBar";
 import { Toast } from "@/components/Toast";
 import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { otimizar } from "@/lib/cloudinary";
+import { rotuloVariacao } from "@/lib/utils";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -36,6 +37,17 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (items.length === 0) router.push("/carrinho");
   }, [items.length, router]);
+
+  // Mesmo cálculo da confirmação: sem estoque o pedido nasce em negociação, então avisa antes.
+  const [temEstoque, setTemEstoque] = useState(true);
+  useEffect(() => {
+    let vivo = true;
+    estoqueCobrePedido(items.map((i) => ({ produtoId: i.produtoId, nome: i.title, variacao: i.variacao, qtd: i.qty, preco: i.price })))
+      .then((ok) => vivo && setTemEstoque(ok));
+    return () => {
+      vivo = false;
+    };
+  }, [items]);
 
   const enderecoPadraoId = cliente && cliente.enderecos.length > 0
     ? (cliente.enderecos.find((e) => e.principal) ?? cliente.enderecos[0]).id
@@ -238,7 +250,7 @@ export default function CheckoutPage() {
                     {line.title}
                   </div>
                   <div className="text-[11px] font-medium text-[#999999]">
-                    {line.qty}x · {line.specs}
+                    {line.qty}x · {rotuloVariacao(line.variacao)}
                   </div>
                 </div>
                 <div className="flex-none flex items-center" style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 14, color: "#00B20B" }}>
@@ -254,7 +266,9 @@ export default function CheckoutPage() {
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#E6F6FA] border border-[#C7E9F1]">
             <Info size={17} color="#0088B7" strokeWidth={2} className="flex-none mt-0.5" />
             <div className="text-[12px] font-medium leading-snug text-[#046485]">
-              {pagamento === "pix"
+              {!temEstoque
+                ? "Algum item passa do que temos em estoque. Ao continuar, a loja confere seu pedido e libera o pagamento em seguida."
+                : pagamento === "pix"
                 ? "Ao continuar, seu pedido será registrado e você poderá pagar via PIX na próxima etapa."
                 : `Ao continuar, seu pedido será registrado. Você paga ${retirada ? "na retirada" : "na entrega"}.`}
             </div>

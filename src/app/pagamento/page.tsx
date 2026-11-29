@@ -108,7 +108,7 @@ function PagamentoContent() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 14, color: "#000" }}>Chave PIX (Copia e Cola)</div>
+              <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 14, color: "#000" }}>Chave PIX</div>
               <div className="flex gap-2">
                 <input
                   readOnly
@@ -152,7 +152,7 @@ function PagamentoContent() {
               className="w-full h-14 border-0 rounded-2xl bg-ne-green text-white cursor-pointer flex items-center justify-center gap-2.5 hover:bg-[#009209] transition-colors"
               style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 15 }}
             >
-              Já enviei o comprovante
+              Enviar comprovante
             </button>
             <button
               type="button"

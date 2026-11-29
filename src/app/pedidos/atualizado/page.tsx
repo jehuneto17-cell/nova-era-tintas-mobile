@@ -10,6 +10,7 @@ import { subscribePedido } from "@/lib/pedidos";
 import { pedidoSubtotal, pedidoTotal } from "@/lib/pedidoHelpers";
 import { brl } from "@/lib/store";
 import type { Pedido, PedidoItem } from "@/lib/types";
+import { rotuloVariacao } from "@/lib/utils";
 
 function chaveItem(it: PedidoItem) {
   return `${it.produtoId}|${it.variacao}`;
@@ -146,7 +147,7 @@ function PedidoAtualizadoContent() {
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 13, color: "#012418" }}>{item.nome}</span>
-                  <span className="text-[11px] text-[#999999]">{item.variacao}</span>
+                  <span className="text-[11px] text-[#999999]">{rotuloVariacao(item.variacao)}</span>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="text-xs text-[#012418]">{item.qtd} × {brl(item.preco)}</span>
                     {mudou && <span className="px-1.5 py-px rounded bg-[#FFB703] text-white text-[10px] font-bold">MUDOU</span>}
@@ -168,7 +169,7 @@ function PedidoAtualizadoContent() {
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 13, color: "#012418" }}>{it.nome}</span>
-                  <span className="text-[11px] text-[#999999]">{it.variacao}</span>
+                  <span className="text-[11px] text-[#999999]">{rotuloVariacao(it.variacao)}</span>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="text-xs text-[#012418] line-through">{it.qtd} × {brl(it.preco)}</span>
                     <span className="px-1.5 py-px rounded bg-[#E63946] text-white text-[10px] font-bold">REMOVIDO</span>

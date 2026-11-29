@@ -12,6 +12,7 @@ import { useToast } from "@/lib/toast";
 import { criarPedido, estadoInicial, estoqueCobrePedido } from "@/lib/pedidos";
 import type { FormaPagamento, PedidoEstado, PedidoItem } from "@/lib/types";
 import { otimizar } from "@/lib/cloudinary";
+import { rotuloVariacao } from "@/lib/utils";
 
 type CheckoutData = {
   endereco: string;
@@ -48,7 +49,7 @@ export default function ConfirmacaoPage() {
   const liberado = estadoCriado === "aguardando_pagamento"; // Pix com estoque: já pode pagar
   const pagaNaEntrega = estadoCriado === "separacao";
   const [numero, setNumero] = useState<string | null>(null);
-  const [snapshot, setSnapshot] = useState<{ items: CartLine[]; subtotal: number; frete: number; endereco: string } | null>(null);
+  const [snapshot, setSnapshot] = useState<{ items: CartLine[]; subtotal: number; frete: number; endereco: string; retirada: boolean } | null>(null);
   const started = useRef(false);
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export default function ConfirmacaoPage() {
         setPedidoId(id);
         setEstadoCriado(estado);
         setNumero(numeroGerado);
-        setSnapshot({ items: capturedItems, subtotal: capturedSubtotal, frete, endereco });
+        setSnapshot({ items: capturedItems, subtotal: capturedSubtotal, frete, endereco, retirada: checkoutData?.retirada ?? false });
         setStatus("done");
         resetCart();
         try {
@@ -209,7 +210,7 @@ export default function ConfirmacaoPage() {
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col gap-1 justify-center">
                   <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 13, color: "#0088B7" }}>{it.title}</div>
-                  <div className="text-xs text-[#999999]">Qtd: {it.qty} · {it.specs}</div>
+                  <div className="text-xs text-[#999999]">Qtd: {it.qty} · {rotuloVariacao(it.variacao)}</div>
                   <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 13, color: "#00B20B" }}>{brl(it.price * it.qty)}</div>
                 </div>
               </div>
@@ -239,7 +240,7 @@ export default function ConfirmacaoPage() {
 
           {snapshot?.endereco && (
             <div className="mb-5">
-              <div className="mb-3" style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 16, letterSpacing: "-0.02em", color: "#000" }}>Entregar em</div>
+              <div className="mb-3" style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 16, letterSpacing: "-0.02em", color: "#000" }}>{snapshot.retirada ? "Retirar em" : "Entregar em"}</div>
               <div className="flex gap-2.5 p-3 rounded-lg bg-[#F5F5F5]">
                 <MapPin size={20} color="#00B20B" strokeWidth={2} className="flex-none mt-px" />
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">

@@ -8,6 +8,7 @@ import { subscribePedido } from "@/lib/pedidos";
 import type { Pedido, PedidoItem } from "@/lib/types";
 import { Toast } from "@/components/Toast";
 import { ImagePlaceholder } from "@/components/ImagePlaceholder";
+import { rotuloVariacao } from "@/lib/utils";
 
 const RATING_COPY: Record<number, { text: string; color: string }> = {
   1: { text: "Que pena! Gostaríamos de melhorar, conte o que houve.", color: "#E63946" },
@@ -110,7 +111,7 @@ function AvaliarContent() {
               <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 13.5, lineHeight: 1.25, color: "#000" }}>
                 {item?.nome ?? "Produto"}
               </div>
-              {item && <div className="mt-1 text-[11.5px] font-medium text-[#999999]">{item.variacao}</div>}
+              {item && <div className="mt-1 text-[11.5px] font-medium text-[#999999]">{rotuloVariacao(item.variacao)}</div>}
               {item && <div className="mt-1 text-[11.5px] font-semibold text-[#999999]">Quantidade: {item.qtd}</div>}
             </div>
           </div>

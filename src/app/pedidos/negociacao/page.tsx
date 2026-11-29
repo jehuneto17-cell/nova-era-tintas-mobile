@@ -10,6 +10,7 @@ import { subscribePedido } from "@/lib/pedidos";
 import { pedidoTotal } from "@/lib/pedidoHelpers";
 import { brl } from "@/lib/store";
 import type { Pedido } from "@/lib/types";
+import { rotuloVariacao } from "@/lib/utils";
 
 function PedidoNegociacaoContent() {
   const router = useRouter();
@@ -126,7 +127,7 @@ function PedidoNegociacaoContent() {
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col gap-px">
                       <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 600, fontSize: 13, color: "#012418" }}>{it.nome}</span>
-                      <span className="text-[11px] text-[#999999]">{it.variacao} • {it.qtd} × {brl(it.preco)}</span>
+                      <span className="text-[11px] text-[#999999]">{rotuloVariacao(it.variacao)} • {it.qtd} × {brl(it.preco)}</span>
                     </div>
                   </div>
                 ))}
@@ -163,7 +164,7 @@ function PedidoNegociacaoContent() {
             <div className="mt-4 bg-white border border-[#E5E5E5] rounded-xl p-4 shadow-[0_1px_8px_rgba(0,0,0,.05)] flex flex-col gap-2.5">
               <div className="flex items-center gap-1.5">
                 <MapPin size={14} color="#00B20B" strokeWidth={2.2} />
-                <span className="uppercase" style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 12, color: "#012418" }}>Endereço de Entrega</span>
+                <span className="uppercase" style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 12, color: "#012418" }}>{pedido.retirada ? "Retirada na Loja" : "Endereço de Entrega"}</span>
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs text-[#012418]">{pedido.endereco}</span>

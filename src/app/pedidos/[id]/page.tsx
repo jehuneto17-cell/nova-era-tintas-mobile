@@ -13,6 +13,7 @@ import type { Pedido } from "@/lib/types";
 import { Toast } from "@/components/Toast";
 import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { otimizar } from "@/lib/cloudinary";
+import { rotuloVariacao } from "@/lib/utils";
 
 export default function PedidoDetalhePage() {
   const router = useRouter();
@@ -185,7 +186,7 @@ export default function PedidoDetalhePage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 13, lineHeight: 1.25, color: "#000" }}>{it.nome}</div>
-                    <div className="mt-1 text-[11.5px] font-medium text-[#999999]">{it.variacao}</div>
+                    <div className="mt-1 text-[11.5px] font-medium text-[#999999]">{rotuloVariacao(it.variacao)}</div>
                     <div className="mt-1.5 flex items-center justify-between">
                       <span className="text-[11.5px] font-semibold text-[#999999]">
                         {it.qtd}× {brl(it.preco)}
@@ -235,7 +236,7 @@ export default function PedidoDetalhePage() {
           <div className="px-4 pt-4">
             <div className="p-4 rounded-2xl bg-white shadow-[0_2px_10px_rgba(1,36,24,.06)]">
               <div className="mb-2" style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 14.5, color: "#012418" }}>
-                Endereço de Entrega
+                {pedido.retirada ? "Retirada na Loja" : "Endereço de Entrega"}
               </div>
               <div className="text-[13px] font-medium leading-relaxed text-[#666]">
                 {pedido.endereco}
