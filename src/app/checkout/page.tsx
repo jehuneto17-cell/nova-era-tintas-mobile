@@ -13,7 +13,7 @@ import { TabBar } from "@/components/TabBar";
 import { Toast } from "@/components/Toast";
 import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { otimizar } from "@/lib/cloudinary";
-import { rotuloVariacao } from "@/lib/utils";
+import { rotuloVariacao, statusLoja } from "@/lib/utils";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -271,6 +271,7 @@ export default function CheckoutPage() {
                 : pagamento === "pix"
                 ? "Ao continuar, seu pedido será registrado e você poderá pagar via PIX na próxima etapa."
                 : `Ao continuar, seu pedido será registrado. Você paga ${retirada ? "na retirada" : "na entrega"}.`}
+              {retirada && statusLoja(loja?.horarios_semana) !== "aberta" && " A loja está fechada agora: você retira quando ela abrir."}
             </div>
           </div>
         </div>
