@@ -9,7 +9,8 @@ import { ImagePlaceholder } from "@/components/ImagePlaceholder";
 import { brl, useStore, type CartLine } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/lib/toast";
-import { criarPedido, estadoInicial, estoqueCobrePedido } from "@/lib/pedidos";
+import { criarPedido, estadoInicial, estoqueCobrePedido, linkWhatsappLoja, mensagemPedidoWhatsapp } from "@/lib/pedidos";
+import { useWhatsapp } from "@/lib/hooks";
 import type { FormaPagamento, PedidoEstado, PedidoItem } from "@/lib/types";
 import { otimizar } from "@/lib/cloudinary";
 import { rotuloVariacao } from "@/lib/utils";
@@ -49,6 +50,8 @@ export default function ConfirmacaoPage() {
   const liberado = estadoCriado === "aguardando_pagamento"; // Pix com estoque: já pode pagar
   const pagaNaEntrega = estadoCriado === "separacao";
   const [numero, setNumero] = useState<string | null>(null);
+  const [mensagemWa, setMensagemWa] = useState("");
+  const whatsapp = useWhatsapp();
   const [snapshot, setSnapshot] = useState<{ items: CartLine[]; subtotal: number; frete: number; endereco: string; retirada: boolean } | null>(null);
   const started = useRef(false);
 
@@ -60,7 +63,9 @@ export default function ConfirmacaoPage() {
       return;
     }
     if (items.length === 0 && status === "creating") {
-      router.replace("/carrinho");
+      const ultimo = sessionStorage.getItem("net_ultimo_pedido");
+        sessionStorage.removeItem("net_ultimo_pedido");
+        router.replace(ultimo ? `/pedidos/${ultimo}` : "/carrinho");
       return;
     }
     started.current = true;
@@ -102,8 +107,27 @@ export default function ConfirmacaoPage() {
       })
       .then((id) => {
         setPedidoId(id);
+        try {
+          sessionStorage.setItem("net_ultimo_pedido", id);
+        } catch {
+          // ignore
+        }
         setEstadoCriado(estado);
         setNumero(numeroGerado);
+        setMensagemWa(
+          mensagemPedidoWhatsapp({
+            numero: numeroGerado,
+            cliente: cliente.nome,
+            telefone: cliente.telefone,
+            itens,
+            frete,
+            endereco,
+            retirada: checkoutData?.retirada,
+            pagamento,
+            trocoPara: checkoutData?.trocoPara,
+            observacoes: checkoutData?.observacoes,
+          }),
+        );
         setSnapshot({ items: capturedItems, subtotal: capturedSubtotal, frete, endereco, retirada: checkoutData?.retirada ?? false });
         setStatus("done");
         resetCart();
@@ -118,6 +142,17 @@ export default function ConfirmacaoPage() {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user, cliente]);
+
+  // Pedido registrado: leva o cliente ao WhatsApp da loja com a mensagem pronta (o botão abaixo é o plano B).
+  const waAbriu = useRef(false);
+  useEffect(() => {
+    if (waAbriu.current || !whatsapp?.numero || !mensagemWa) return;
+    const t = setTimeout(() => {
+      waAbriu.current = true;
+      window.location.assign(linkWhatsappLoja(whatsapp.numero, mensagemWa));
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [whatsapp?.numero, mensagemWa]);
 
   const retry = () => {
     started.current = false;
@@ -251,6 +286,22 @@ export default function ConfirmacaoPage() {
           )}
 
           <div className="mt-2 flex flex-col gap-3 pb-6">
+            {whatsapp?.numero && mensagemWa && (
+              <p className="m-0 text-center text-[13px] text-[#666666]">
+                Abrindo o WhatsApp para você enviar o pedido à loja... Se não abrir, toque no botão abaixo.
+              </p>
+            )}
+            {whatsapp?.numero && mensagemWa && (
+              <a
+                href={linkWhatsappLoja(whatsapp.numero, mensagemWa)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full h-14 rounded-[24px] bg-[#25D366] text-white no-underline flex items-center justify-center"
+                style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16 }}
+              >
+                Enviar pedido pelo WhatsApp
+              </a>
+            )}
             <button
               type="button"
               onClick={() => pedidoId && router.push(liberado ? `/pagamento?id=${pedidoId}` : `/pedidos/${pedidoId}`)}
